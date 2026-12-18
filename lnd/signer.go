@@ -9,11 +9,11 @@ import (
 	"github.com/btcsuite/btcd/btcec/v2"
 	"github.com/btcsuite/btcd/btcec/v2/ecdsa"
 	"github.com/btcsuite/btcd/btcec/v2/schnorr"
-	"github.com/btcsuite/btcd/btcutil/hdkeychain"
-	"github.com/btcsuite/btcd/btcutil/psbt"
-	"github.com/btcsuite/btcd/chaincfg"
-	"github.com/btcsuite/btcd/txscript"
-	"github.com/btcsuite/btcd/wire"
+	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
+	"github.com/btcsuite/btcd/chaincfg/v2"
+	"github.com/btcsuite/btcd/psbt/v2"
+	"github.com/btcsuite/btcd/txscript/v2"
+	"github.com/btcsuite/btcd/wire/v2"
 	"github.com/btcsuite/btcwallet/wallet"
 	"github.com/decred/dcrd/dcrec/secp256k1/v4"
 	"github.com/lightningnetwork/lnd/input"
@@ -214,7 +214,10 @@ func (s *Signer) AddPartialSignature(packet *psbt.Packet,
 	inputIndex int) error {
 
 	// Now we add our partial signature.
-	prevOutFetcher := wallet.PsbtPrevOutputFetcher(packet)
+	prevOutFetcher, err := wallet.PsbtPrevOutputFetcher(packet)
+	if err != nil {
+		return err
+	}
 	signDesc := &input.SignDescriptor{
 		KeyDesc:           keyDesc,
 		WitnessScript:     witnessScript,
@@ -265,7 +268,10 @@ func (s *Signer) AddPartialSignatureForPrivateKey(packet *psbt.Packet,
 	inputIndex int) error {
 
 	// Now we add our partial signature.
-	prevOutFetcher := wallet.PsbtPrevOutputFetcher(packet)
+	prevOutFetcher, err := wallet.PsbtPrevOutputFetcher(packet)
+	if err != nil {
+		return err
+	}
 	signDesc := &input.SignDescriptor{
 		WitnessScript:     witnessScript,
 		Output:            utxo,
@@ -318,7 +324,10 @@ func (s *Signer) AddTaprootSignature(packet *psbt.Packet, inputIndex int,
 	pIn := &packet.Inputs[inputIndex]
 
 	// Now we add our partial signature.
-	prevOutFetcher := wallet.PsbtPrevOutputFetcher(packet)
+	prevOutFetcher, err := wallet.PsbtPrevOutputFetcher(packet)
+	if err != nil {
+		return err
+	}
 	signDesc := &input.SignDescriptor{
 		Output:            utxo,
 		InputIndex:        inputIndex,

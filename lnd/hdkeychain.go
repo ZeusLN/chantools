@@ -8,13 +8,14 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/btcsuite/btcd/address/v2"
 	"github.com/btcsuite/btcd/btcec/v2"
 	"github.com/btcsuite/btcd/btcec/v2/schnorr"
-	"github.com/btcsuite/btcd/btcutil"
-	"github.com/btcsuite/btcd/btcutil/hdkeychain"
-	"github.com/btcsuite/btcd/chaincfg"
-	"github.com/btcsuite/btcd/chaincfg/chainhash"
-	"github.com/btcsuite/btcd/txscript"
+	"github.com/btcsuite/btcd/btcutil/v2"
+	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
+	"github.com/btcsuite/btcd/chaincfg/v2"
+	"github.com/btcsuite/btcd/chainhash/v2"
+	"github.com/btcsuite/btcd/txscript/v2"
 	"github.com/btcsuite/btcwallet/waddrmgr"
 	"github.com/lightningnetwork/lnd/fn/v2"
 	"github.com/lightningnetwork/lnd/input"
@@ -255,10 +256,10 @@ func DecodeAddressHash(addr string, chainParams *chaincfg.Params) ([]byte, bool,
 		targetHash   []byte
 	)
 	switch targetAddr.(type) {
-	case *btcutil.AddressWitnessPubKeyHash:
+	case *address.AddressWitnessPubKeyHash:
 		targetHash = targetAddr.ScriptAddress()
 
-	case *btcutil.AddressWitnessScriptHash:
+	case *address.AddressWitnessScriptHash:
 		isScriptHash = true
 		targetHash = targetAddr.ScriptAddress()
 
@@ -271,11 +272,11 @@ func DecodeAddressHash(addr string, chainParams *chaincfg.Params) ([]byte, bool,
 
 // ParseAddress attempts to parse the given address string into a native address
 // for the given network.
-func ParseAddress(addr string, chainParams *chaincfg.Params) (btcutil.Address,
+func ParseAddress(addr string, chainParams *chaincfg.Params) (address.Address,
 	error) {
 
 	// First parse address to get targetHash from it later.
-	targetAddr, err := btcutil.DecodeAddress(addr, chainParams)
+	targetAddr, err := address.DecodeAddress(addr, chainParams)
 	if err != nil {
 		return nil, fmt.Errorf("unable to decode address %s: %w", addr,
 			err)
@@ -292,7 +293,7 @@ func ParseAddress(addr string, chainParams *chaincfg.Params) (btcutil.Address,
 	return targetAddr, nil
 }
 
-func GetWitnessAddrScript(addr btcutil.Address,
+func GetWitnessAddrScript(addr address.Address,
 	chainParams *chaincfg.Params) ([]byte, error) {
 
 	if !addr.IsForNet(chainParams) {
@@ -352,10 +353,10 @@ func GetP2WSHScript(addr string, chainParams *chaincfg.Params) ([]byte,
 }
 
 func P2PKHAddr(pubKey *btcec.PublicKey,
-	params *chaincfg.Params) (*btcutil.AddressPubKeyHash, error) {
+	params *chaincfg.Params) (*address.AddressPubKeyHash, error) {
 
-	hash160 := btcutil.Hash160(pubKey.SerializeCompressed())
-	addrP2PKH, err := btcutil.NewAddressPubKeyHash(hash160, params)
+	hash160 := address.Hash160(pubKey.SerializeCompressed())
+	addrP2PKH, err := address.NewAddressPubKeyHash(hash160, params)
 	if err != nil {
 		return nil, fmt.Errorf("could not create address: %w", err)
 	}
@@ -364,17 +365,17 @@ func P2PKHAddr(pubKey *btcec.PublicKey,
 }
 
 func P2WKHAddr(pubKey *btcec.PublicKey,
-	params *chaincfg.Params) (*btcutil.AddressWitnessPubKeyHash, error) {
+	params *chaincfg.Params) (*address.AddressWitnessPubKeyHash, error) {
 
-	hash160 := btcutil.Hash160(pubKey.SerializeCompressed())
-	return btcutil.NewAddressWitnessPubKeyHash(hash160, params)
+	hash160 := address.Hash160(pubKey.SerializeCompressed())
+	return address.NewAddressWitnessPubKeyHash(hash160, params)
 }
 
 func NP2WKHAddr(pubKey *btcec.PublicKey,
-	params *chaincfg.Params) (*btcutil.AddressScriptHash, error) {
+	params *chaincfg.Params) (*address.AddressScriptHash, error) {
 
-	hash160 := btcutil.Hash160(pubKey.SerializeCompressed())
-	addrP2WKH, err := btcutil.NewAddressWitnessPubKeyHash(hash160, params)
+	hash160 := address.Hash160(pubKey.SerializeCompressed())
+	addrP2WKH, err := address.NewAddressWitnessPubKeyHash(hash160, params)
 	if err != nil {
 		return nil, fmt.Errorf("could not create address: %w", err)
 	}
@@ -382,20 +383,20 @@ func NP2WKHAddr(pubKey *btcec.PublicKey,
 	if err != nil {
 		return nil, fmt.Errorf("could not create script: %w", err)
 	}
-	return btcutil.NewAddressScriptHash(script, params)
+	return address.NewAddressScriptHash(script, params)
 }
 
 func P2TRAddr(pubKey *btcec.PublicKey,
-	params *chaincfg.Params) (*btcutil.AddressTaproot, error) {
+	params *chaincfg.Params) (*address.AddressTaproot, error) {
 
 	taprootKey := txscript.ComputeTaprootKeyNoScript(pubKey)
-	return btcutil.NewAddressTaproot(
+	return address.NewAddressTaproot(
 		schnorr.SerializePubKey(taprootKey), params,
 	)
 }
 
 func P2AnchorStaticRemote(pubKey *btcec.PublicKey,
-	params *chaincfg.Params) (*btcutil.AddressWitnessScriptHash, []byte,
+	params *chaincfg.Params) (*address.AddressWitnessScriptHash, []byte,
 	error) {
 
 	commitScript, err := input.CommitScriptToRemoteConfirmed(pubKey)
@@ -403,12 +404,12 @@ func P2AnchorStaticRemote(pubKey *btcec.PublicKey,
 		return nil, nil, fmt.Errorf("could not create script: %w", err)
 	}
 	scriptHash := sha256.Sum256(commitScript)
-	p2wsh, err := btcutil.NewAddressWitnessScriptHash(scriptHash[:], params)
+	p2wsh, err := address.NewAddressWitnessScriptHash(scriptHash[:], params)
 	return p2wsh, commitScript, err
 }
 
 func P2TaprootStaticRemote(pubKey *btcec.PublicKey,
-	params *chaincfg.Params) (*btcutil.AddressTaproot,
+	params *chaincfg.Params) (*address.AddressTaproot,
 	*input.CommitScriptTree, error) {
 
 	scriptTree, err := input.NewRemoteCommitScriptTree(
@@ -418,7 +419,7 @@ func P2TaprootStaticRemote(pubKey *btcec.PublicKey,
 		return nil, nil, fmt.Errorf("could not create script: %w", err)
 	}
 
-	addr, err := btcutil.NewAddressTaproot(
+	addr, err := address.NewAddressTaproot(
 		schnorr.SerializePubKey(scriptTree.TaprootKey), params,
 	)
 	return addr, scriptTree, err
@@ -508,13 +509,13 @@ func CheckAndEstimateAddress(addr string, chainParams *chaincfg.Params,
 	// These are the three address types that we support in general. We
 	// should have checked that we get the correct type in a previous step.
 	switch parsedAddr.(type) {
-	case *btcutil.AddressWitnessPubKeyHash:
+	case *address.AddressWitnessPubKeyHash:
 		estimator.AddP2WKHOutput()
 
-	case *btcutil.AddressWitnessScriptHash:
+	case *address.AddressWitnessScriptHash:
 		estimator.AddP2WSHOutput()
 
-	case *btcutil.AddressTaproot:
+	case *address.AddressTaproot:
 		estimator.AddP2TROutput()
 
 	default:
@@ -524,15 +525,15 @@ func CheckAndEstimateAddress(addr string, chainParams *chaincfg.Params,
 	return txscript.PayToAddrScript(parsedAddr)
 }
 
-func matchAddrType(addr btcutil.Address, allowedTypes ...AddrType) bool {
+func matchAddrType(addr address.Address, allowedTypes ...AddrType) bool {
 	switch addr.(type) {
-	case *btcutil.AddressWitnessPubKeyHash:
+	case *address.AddressWitnessPubKeyHash:
 		return slices.Contains(allowedTypes, AddrTypeP2WKH)
 
-	case *btcutil.AddressWitnessScriptHash:
+	case *address.AddressWitnessScriptHash:
 		return slices.Contains(allowedTypes, AddrTypeP2WSH)
 
-	case *btcutil.AddressTaproot:
+	case *address.AddressTaproot:
 		return slices.Contains(allowedTypes, AddrTypeP2TR)
 
 	default:
